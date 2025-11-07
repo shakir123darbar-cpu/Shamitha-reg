@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Registration System</title>
+  <link rel="stylesheet" id="themeLink" href="styles-theme3.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="form-wrapper">
+      <header class="form-header">
+        <h1>Student Registration</h1>
+        <p class="subtitle">Complete your registration to enroll in our courses</p>
+      </header>
+
+      <form id="registrationForm" class="registration-form">
+        <!-- Full Name -->
+        <div class="form-group">
+          <label for="fullName">Full Name *</label>
+          <input type="text" id="fullName" name="fullName" placeholder="Enter your full name" required />
+          <span class="error-message" id="nameError"></span>
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+          <label for="email">Email *</label>
+          <input type="email" id="email" name="email" placeholder="Enter your email" required />
+          <span class="error-message" id="emailError"></span>
+        </div>
+
+        <!-- Phone -->
+        <div class="form-group">
+          <label for="phone">Phone (10 digits) *</label>
+          <input type="tel" id="phone" name="phone" placeholder="Enter your 10-digit phone number" required />
+          <span class="error-message" id="phoneError"></span>
+        </div>
+
+        <!-- Date of Birth -->
+        <div class="form-group">
+          <label for="dob">Date of Birth *</label>
+          <input type="date" id="dob" name="dob" required />
+          <span class="error-message" id="dobError"></span>
+        </div>
+
+        <!-- Gender -->
+        <div class="form-group">
+          <label>Gender *</label>
+          <div class="radio-group">
+            <label><input type="radio" name="gender" value="Male" required /> Male</label>
+            <label><input type="radio" name="gender" value="Female" required /> Female</label>
+            <label><input type="radio" name="gender" value="Other" required /> Other</label>
+          </div>
+          <span class="error-message" id="genderError"></span>
+        </div>
+
+        <!-- Course -->
+        <div class="form-group">
+          <label for="course">Course *</label>
+          <select id="course" name="course" required>
+            <option value="">Select a course</option>
+            <option value="Computer Science">Computer Science</option>
+            <option value="IT">IT</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Mechanical">Mechanical</option>
+            <option value="Civil">Civil</option>
+          </select>
+          <span class="error-message" id="courseError"></span>
+        </div>
+
+        <!-- Address -->
+        <div class="form-group">
+          <label for="address">Address *</label>
+          <textarea id="address" name="address" placeholder="Enter your address" rows="3" required></textarea>
+          <span class="error-message" id="addressError"></span>
+        </div>
+
+        <!-- Terms -->
+        <div class="form-group checkbox-group">
+          <label>
+            <input type="checkbox" id="terms" name="terms" required /> I agree to the Terms & Conditions *
+          </label>
+          <span class="error-message" id="termsError"></span>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="submit-btn">Register Now</button>
+      </form>
+    </div>
+
+    <!-- Success Message -->
+    <div id="successMessage" class="success-message hidden">
+      <div class="success-content">
+        <h2>Registration Successful!</h2>
+        <div id="displayData" class="display-data"></div>
+        <button class="reset-btn" onclick="resetForm()">Register Another Student</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // === Validation Helpers ===
+    const form = document.getElementById("registrationForm");
+    const emailInput = document.getElementById("email");
+    const nameInput = document.getElementById("fullName");
+    const phoneInput = document.getElementById("phone");
+
+    const showError = (id, msg) => (document.getElementById(id).textContent = msg);
+    const clearError = (id) => (document.getElementById(id).textContent = "");
+
+    function validateName() {
+      const name = nameInput.value.trim();
+      if (name.length < 3) {
+        showError("nameError", "Name must be at least 3 characters");
+        return false;
+      }
+      clearError("nameError");
+      return true;
+    }
+
+    function validateEmail() {
+      const email = emailInput.value.trim();
+      const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!re.test(email)) {
+        showError("emailError", "Enter a valid email");
+        return false;
+      }
+      clearError("emailError");
+      return true;
+    }
+
+    function validatePhone() {
+      const phone = phoneInput.value.replace(/\D/g, "");
+      if (phone.length !== 10) {
+        showError("phoneError", "Phone must be exactly 10 digits");
+        return false;
+      }
+      clearError("phoneError");
+      return true;
+    }
+
+    function validateForm() {
+      let valid = validateName() && validateEmail() && validatePhone();
+
+      if (!document.getElementById("dob").value) {
+        showError("dobError", "Date of birth is required");
+        valid = false;
+      } else clearError("dobError");
+
+      if (!document.querySelector('input[name="gender"]:checked')) {
+        showError("genderError", "Select gender");
+        valid = false;
+      } else clearError("genderError");
+
+      if (!document.getElementById("course").value) {
+        showError("courseError", "Select a course");
+        valid = false;
+      } else clearError("courseError");
+
+      if (!document.getElementById("address").value.trim()) {
+        showError("addressError", "Address is required");
+        valid = false;
+      } else clearError("addressError");
+
+      if (!document.getElementById("terms").checked) {
+        showError("termsError", "Accept terms & conditions");
+        valid = false;
+      } else clearError("termsError");
+
+      return valid;
+    }
+
+    // === Submit Handler ===
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!validateForm()) return;
+
+      const formData = new FormData(form);
+      const data = Object.fromEntries(formData.entries());
+
+      // Convert checkbox to 1/0
+      data.terms_accepted = data.terms ? 1 : 0;
+
+      try {
+        const res = await fetch("process.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        const result = await res.json();
+
+        if (result.success) {
+          displaySuccess(result);
+          form.style.display = "none";
+        } else {
+          alert(result.errors?.email || result.errors?.phone || result.message);
+        }
+      } catch (err) {
+        alert("Submission failed: " + err.message);
+      }
+    });
+
+    function displaySuccess(result) {
+      const msg = document.getElementById("successMessage");
+      const display = document.getElementById("displayData");
+      display.innerHTML = `
+        <div><b>ID:</b> ${result.student_id}</div>
+        <div><b>Name:</b> ${result.full_name}</div>
+        <div><b>Email:</b> ${result.email}</div>
+        <div><b>Phone:</b> ${result.phone}</div>
+        <div><b>DOB:</b> ${result.date_of_birth}</div>
+        <div><b>Gender:</b> ${result.gender}</div>
+        <div><b>Course:</b> ${result.course}</div>
+        <div><b>Address:</b> ${result.address}</div>
+        <div><b>Registered:</b> ${result.registration_date}</div>
+      `;
+      msg.classList.remove("hidden");
+    }
+
+    function resetForm() {
+      form.reset();
+      form.style.display = "block";
+      document.getElementById("successMessage").classList.add("hidden");
+      document.querySelectorAll(".error-message").forEach((el) => (el.textContent = ""));
+    }
+  </script>
+</body>
+</html>
